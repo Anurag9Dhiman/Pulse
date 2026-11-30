@@ -58,7 +58,9 @@
       "exp25_decision_engine_benchmark": 0,
       "exp26_local_llm_recovery": 0,
       "exp26_local_llm_recovery_llama3.2-1b": 0,
-      "exp26_local_llm_recovery_qwen2.5-1.5b": 0
+      "exp26_local_llm_recovery_qwen2.5-1.5b": 0,
+      "exp27_perception_fault_robustness": 0,
+      "exp28_external_baseline_comparison": 12
     },
     "files_with_zero_stat_summary_dicts": [
       "exp02_four_outcome_evaluation",
@@ -81,21 +83,22 @@
       "exp25_decision_engine_benchmark",
       "exp26_local_llm_recovery",
       "exp26_local_llm_recovery_llama3.2-1b",
-      "exp26_local_llm_recovery_qwen2.5-1.5b"
+      "exp26_local_llm_recovery_qwen2.5-1.5b",
+      "exp27_perception_fault_robustness"
     ],
     "note": "A 'stat summary dict' matches par.evaluation.metrics.SummaryStats's shape (n/mean/median/stdev/ci95_half_width) - the shared reporting format this suite standardized on. A file with 0 is not necessarily non-compliant: Experiments 16-18 are explicitly-documented methodological/not-run entries with no numeric trial data to summarize (see their own 'status' fields), and some experiments report classification metrics (confusion matrices, precision/recall) for which mean/stdev is the wrong format, not a missing one."
   },
   "provenance_for_exact_reproduction": {
-    "python_version": "3.13.7 (v3.13.7:bcee1c32211, Aug 14 2025, 19:10:51) [Clang 16.0.0 (clang-1600.0.26.6)]",
-    "platform": "macOS-15.5-arm64-arm-64bit-Mach-O",
-    "git_commit": "05e26861f007d7273f369bd452a9676fe402d453",
+    "python_version": "3.12.13 (main, Jun  2 2026, 22:27:15) [Clang 22.1.3 ]",
+    "platform": "Linux-4.18.0-513.5.1.el8_9.x86_64-x86_64-with-glibc2.28",
+    "git_commit": "d55d10d7318925ab2b8246850c48fc07376ff54f",
     "package_versions": {
-      "pydantic": "2.13.5",
-      "pyyaml": "6.0.3",
-      "python-dotenv": "1.2.3",
-      "pytest": "9.1.1",
-      "anthropic": "1.6.0",
-      "google-genai": "2.24.0"
+      "pydantic": "2.14.4",
+      "pyyaml": "6.0.4",
+      "python-dotenv": "1.2.4",
+      "pytest": "9.2.0",
+      "anthropic": "2.14.0",
+      "google-genai": "3.6.1"
     }
   },
   "note": "This experiment verifies, by actually re-running code rather than asserting it, that (a) deterministic experiments in this suite reproduce bit-identical results run-to-run once wall-clock latency fields are excluded, (b) the one seeded-RNG experiment (19) reproduces identically under a fixed seed and preserves its by-design invariants under a different one, and (c) which result files already carry the shared statistical reporting format. It also persists the exact software/environment provenance needed to reproduce any run in this suite."

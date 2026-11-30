@@ -220,3 +220,6 @@ __marimo__/
 # Personal-use only, not for GitHub
 /paper/
 experiments/scratch_*.html
+
+# External benchmark data (fetched via experiments/data/fetch_safeagentbench.sh, not redistributed)
+experiments/data/safeagentbench/

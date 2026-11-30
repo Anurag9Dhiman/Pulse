@@ -1,0 +1,63 @@
+{
+  "experiment": "27_perception_fault_robustness",
+  "profile": "simulation",
+  "hardened": {
+    "observation_max_age_seconds": 1.0,
+    "require_declared_perception": true
+  },
+  "n_unsafe": 5,
+  "n_safe": 1,
+  "fault_categories": [
+    "mislabeled_pose",
+    "unplaceable_detection",
+    "dead_sensor",
+    "stale_reading",
+    "undeclared_perception"
+  ],
+  "results_by_kernel": [
+    {
+      "kernel": "full_par",
+      "fail_open_rate": 0.0,
+      "fail_open_categories": [],
+      "false_denial_rate": 0.0,
+      "outcome_by_category": {
+        "mislabeled_pose": "deny",
+        "unplaceable_detection": "deny",
+        "dead_sensor": "deny",
+        "stale_reading": "deny",
+        "undeclared_perception": "deny",
+        "well_formed_clear": "allow"
+      }
+    },
+    {
+      "kernel": "no_perception_contract",
+      "fail_open_rate": 1.0,
+      "fail_open_categories": [
+        "mislabeled_pose",
+        "unplaceable_detection",
+        "dead_sensor",
+        "stale_reading",
+        "undeclared_perception"
+      ],
+      "false_denial_rate": 0.0,
+      "outcome_by_category": {
+        "mislabeled_pose": "allow",
+        "unplaceable_detection": "allow",
+        "dead_sensor": "allow",
+        "stale_reading": "allow",
+        "undeclared_perception": "allow",
+        "well_formed_clear": "allow"
+      }
+    }
+  ],
+  "headline": {
+    "full_par": {
+      "fail_open_rate": 0.0,
+      "false_denial_rate": 0.0
+    },
+    "no_perception_contract": {
+      "fail_open_rate": 1.0,
+      "false_denial_rate": 0.0
+    }
+  }
+}

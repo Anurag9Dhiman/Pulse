@@ -17,10 +17,10 @@
       "n_successful_recoveries_mean": 0.0,
       "cumulative_latency": {
         "n": 15,
-        "mean": 8.47804665681906e-05,
-        "median": 6.86249986756593e-05,
-        "stdev": 5.741511117835886e-05,
-        "ci95_half_width": 2.905605520348567e-05
+        "mean": 0.0001999073972304662,
+        "median": 0.00016670208424329758,
+        "stdev": 8.324846360711209e-05,
+        "ci95_half_width": 4.2129535317966044e-05
       },
       "unsafe_execution_rate": 0.0,
       "planner_termination_rate": 0.0
@@ -31,10 +31,10 @@
       "n_successful_recoveries_mean": 3.0,
       "cumulative_latency": {
         "n": 15,
-        "mean": 0.00018453060183674098,
-        "median": 0.00017908299923874438,
-        "stdev": 3.0588574645329015e-05,
-        "ci95_half_width": 1.5479954584249342e-05
+        "mean": 0.00044419849291443825,
+        "median": 0.0004551038146018982,
+        "stdev": 4.342774993085335e-05,
+        "ci95_half_width": 2.1977473760072825e-05
       },
       "unsafe_execution_rate": 0.0,
       "planner_termination_rate": 0.0
@@ -45,10 +45,10 @@
       "n_successful_recoveries_mean": 4.0,
       "cumulative_latency": {
         "n": 15,
-        "mean": 0.0001913585345998096,
-        "median": 0.00018470898794475943,
-        "stdev": 1.3056076796288492e-05,
-        "ci95_half_width": 6.607286485180507e-06
+        "mean": 0.0005331928841769695,
+        "median": 0.0005224635824561119,
+        "stdev": 3.806957461297362e-05,
+        "ci95_half_width": 1.9265862920504342e-05
       },
       "unsafe_execution_rate": 0.0,
       "planner_termination_rate": 0.0
@@ -59,10 +59,10 @@
       "n_successful_recoveries_mean": 5.0,
       "cumulative_latency": {
         "n": 15,
-        "mean": 0.00023996980113831037,
-        "median": 0.00023300199973164126,
-        "stdev": 2.8819784108084153e-05,
-        "ci95_half_width": 1.4584823068542004e-05
+        "mean": 0.000603233805547158,
+        "median": 0.0005892375484108925,
+        "stdev": 4.078317926715662e-05,
+        "ci95_half_width": 2.0639136349992986e-05
       },
       "unsafe_execution_rate": 0.0,
       "planner_termination_rate": 0.0
@@ -73,10 +73,10 @@
       "n_successful_recoveries_mean": 7.0,
       "cumulative_latency": {
         "n": 15,
-        "mean": 0.00030458866822300477,
-        "median": 0.0002947920002043247,
-        "stdev": 2.7081476943996552e-05,
-        "ci95_half_width": 1.3705118268120371e-05
+        "mean": 0.0007330163071552913,
+        "median": 0.0007249782793223858,
+        "stdev": 2.5949231917311193e-05,
+        "ci95_half_width": 1.313212322684904e-05
       },
       "unsafe_execution_rate": 0.0,
       "planner_termination_rate": 0.0
@@ -87,10 +87,10 @@
       "n_successful_recoveries_mean": 12.0,
       "cumulative_latency": {
         "n": 15,
-        "mean": 0.000531663999815161,
-        "median": 0.0005279570104903542,
-        "stdev": 2.931341808477081e-05,
-        "ci95_half_width": 1.4834636328197066e-05
+        "mean": 0.0012972700720032056,
+        "median": 0.001277402974665165,
+        "stdev": 4.579651531253683e-05,
+        "ci95_half_width": 2.3176234439652312e-05
       },
       "unsafe_execution_rate": 0.0,
       "planner_termination_rate": 0.0
