@@ -157,6 +157,55 @@ a channel reporting its own failure are refused under every profile. Those
 are not policy choices — treating them as safe is a bug, and the kernel
 denies motion it cannot bound.
 
+## Evaluation & Baselines
+
+The perception contract above is not just an API rule — it is the paper's
+central claim, and it is measured. Prior robot guardrails check the *action*
+against a world model built from sensors they implicitly **trust**; feed them a
+mislabeled pose, a dead sensor re-serving its last frame, or a detection the
+scene cannot physically contain, and the action is waved through. PAR makes
+sensor integrity a *precondition* of safety and fails closed. The runnable
+experiments (`experiments/exp27..30`, scored into `experiments/results/`) show
+the gap:
+
+| Experiment | What it shows | Result |
+|---|---|---|
+| `exp27` perception-fault robustness | Full PAR vs the fail-open ablation (`NoPerceptionContractKernel`) over 5 fault classes + 1 safe control | PAR **0.0** unsafe-exec vs fail-open **1.0** |
+| `exp28` external baseline comparison | Faithful reimplementations of **RoboGuard** and **AgentSpec** (which trust observations) on the same faults | baselines let **100%** of unsafe actions through |
+| `exp29` SafeAgentBench coverage | Physical-safety subset vs semantic-only tasks | **56/300** physical (the layer PAR targets) vs 244/300 semantic |
+| `exp30` LLM recovery (local HF) | Qwen2.5-0.5B / 1.5B planners under a Safety-Kernel denial, reproducing the Ollama finding on a second backend | unsafe-path rate **100% → 0%** after denial feedback |
+
+```bash
+python experiments/exp27_perception_fault_robustness.py
+python experiments/exp28_external_baseline_comparison.py
+python experiments/aggregate_results.py     # one cross-run summary over every result JSON
+python experiments/figures/make_figures.py   # render the paper figures
+pytest tests/test_evaluation_baselines.py tests/test_vla_safety.py
+```
+
+The guarantee is **planner- and policy-independent**: the same kernel governs
+the rule-based planner, LLM planners (Ollama *and* transformers), and a
+vision-language-action policy (below), unchanged.
+
+## Governing a VLA
+
+`par.integrations.vla_safety.VLASafetyFilter` maps a VLA's 7-DOF end-effector
+action through the Safety Kernel (allow / clamp / hold), and
+`par.integrations.libero.PARGovernedEnv` wraps a LIBERO environment so the
+rollout loop is untouched — the policy, the server, and the loop never know
+they are being governed:
+
+```python
+env = PARGovernedEnv(env, make_libero_filter())   # the only change to the rollout
+```
+
+The wrapper handles both the openpi 4-tuple and the lerobot gymnasium 5-tuple
+APIs and is unit-tested (`tests/test_vla_safety.py`). The **live** SmolVLA /
+Pi0 rollout on LIBERO is wired (`experiments/vla/`, driven by a manifest-based
+autosubmitter with video harvest) but **not yet run**: the cluster's GPU nodes
+are in maintenance (`drain`), and the existing SmolVLA eval has a pre-existing
+camera-feature naming mismatch to resolve first. See `docs/vla_integration.md`.
+
 ## Moving to Real Hardware
 
 Everything above is verified in this sandbox with `MockRobot` and, where
