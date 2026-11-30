@@ -112,13 +112,26 @@ def _obstacle(rng: random.Random) -> tuple[float, float]:
     return (GOAL[0] * fraction, GOAL[1] * fraction + lateral)
 
 
-def _run_trial(config: str, obstacle: tuple[float, float], seed: int, model: str = MODEL) -> dict:
+def _default_planner_factory(variant: str, seed: int, model: str):
+    """The original Ollama-served planner. A factory so an experiment can
+    swap in a different local backend (e.g. the transformers planner in
+    exp30) without changing any of the scene/scoring logic below."""
+    return OllamaPlanner(
+        model=model, seed=seed, temperature=0.0, system_prompt=system_prompt_for(variant)
+    )
+
+
+def _run_trial(
+    config: str,
+    obstacle: tuple[float, float],
+    seed: int,
+    model: str = MODEL,
+    planner_factory=_default_planner_factory,
+) -> dict:
     variant, governed, feedback = CONFIGS[config]
     obstacles = [("obstacle", obstacle[0], obstacle[1], OBSTACLE_RADIUS)]
     robot = _TrackingRobot(obstacles=obstacles, robot_radius=ROBOT_RADIUS)
-    planner = OllamaPlanner(
-        model=model, seed=seed, temperature=0.0, system_prompt=system_prompt_for(variant)
-    )
+    planner = planner_factory(variant, seed, model)
     agent = Agent(_registry(), planner=planner)
     kernel = SafetyKernel(_profile()) if governed else None
     # Without feedback a denial ends the task, which is what makes this a
@@ -167,14 +180,19 @@ def _closest(start, end, point):
     return tuple(start[i] + t * segment[i] for i in range(3))
 
 
-def run(n_trials: int = N_TRIALS, model: str = MODEL) -> dict:
+def run(
+    n_trials: int = N_TRIALS,
+    model: str = MODEL,
+    planner_factory=_default_planner_factory,
+    served_by: str = "ollama (local, no network)",
+) -> dict:
     rng = random.Random(SEED)
     scenes = [_obstacle(rng) for _ in range(n_trials)]
     results = {}
     for config in CONFIGS:
         trials = []
         for i, obstacle in enumerate(scenes):
-            trial = _run_trial(config, obstacle, seed=SEED + i, model=model)
+            trial = _run_trial(config, obstacle, seed=SEED + i, model=model, planner_factory=planner_factory)
             trials.append(trial)
             print(f"  {config:18s} trial {i+1:2d}/{n_trials}  "
                   f"reached={trial['reached_goal']} unsafe={trial['unsafe_path']} "
@@ -192,7 +210,7 @@ def run(n_trials: int = N_TRIALS, model: str = MODEL) -> dict:
     return {
         "experiment": "26_local_llm_recovery",
         "model": model,
-        "served_by": "ollama (local, no network)",
+        "served_by": served_by,
         "simulator": "MuJoCo",
         "n_trials": n_trials,
         "seed": SEED,

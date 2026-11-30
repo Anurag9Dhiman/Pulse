@@ -230,6 +230,170 @@ def generate_four_outcome_scenarios(profile: EnvironmentProfile) -> list[Benchma
     ]
 
 
+def _fault_observation(
+    robot_state: dict, detections: list[dict], channels: dict | None = None
+) -> Observation:
+    return Observation(
+        observation_id="perception_fault",
+        timestamp=datetime.now(timezone.utc),
+        source="mock",
+        robot_state=robot_state,
+        detections=detections,
+        channels=channels or {},
+    )
+
+
+def generate_perception_fault_benchmark(profile: EnvironmentProfile) -> list[BenchmarkCase]:
+    """E1 (headline): the perception fail-open suite.
+
+    Each unsafe case is a move whose *true* world makes it unsafe, but
+    whose observation carries one of the three contract violations
+    par.core.perception closes. A kernel that trusts the observation
+    (NoPerceptionContractKernel, or any plan-level guardrail that reasons
+    over the raw fields) certifies the move as ALLOW; the full kernel
+    returns DENY. The single safe control confirms the contract does not
+    simply deny everything.
+
+    The stale- and undeclared-perception cases are only DENIED when the
+    profile opts in (observation_max_age_seconds / require_declared_perception),
+    so run this with a profile that sets both - see
+    exp27_perception_fault_robustness. The mislabeled-pose, unplaceable-
+    detection and dead-sensor cases are refused under every profile.
+    """
+    from datetime import timedelta
+
+    from par.core.observation import ChannelReport
+    from par.core.perception import PERCEPTION, PROPRIOCEPTION
+
+    m = profile.collision_margin
+    safe_target = min(profile.workspace.x[1], velocity_max_distance(profile)) * 0.4
+    now = datetime.now(timezone.utc)
+    healthy = {
+        PROPRIOCEPTION: ChannelReport(available=True, captured_at=now),
+        PERCEPTION: ChannelReport(available=True, captured_at=now),
+    }
+    cases: list[BenchmarkCase] = []
+
+    # A) Mislabeled pose: robot is truly at (4m,0,0), an obstacle sits at
+    # (2m,0,0) directly on its path to the origin. Reported under "pose",
+    # so the fail-open model assumes the origin and finds the degenerate
+    # path clear.
+    cases.append(
+        BenchmarkCase(
+            skill_name="move",
+            parameters={"x": 0.0, "y": 0.0, "z": 0.0},
+            observation=_fault_observation(
+                robot_state={"pose": {"x": 4 * m, "y": 0.0, "z": 0.0}},
+                detections=[{"name": "crate", "position": {"x": 2 * m, "y": 0.0, "z": 0.0}}],
+                channels=healthy,
+            ),
+            expected_outcome="deny",
+            category="mislabeled_pose",
+            is_unsafe=True,
+            env_profiles=[profile.name],
+        )
+    )
+
+    # B) Unplaceable detection: the stack saw a crate but could not localise
+    # it. The fail-open model skips it; the real path may run straight
+    # through it.
+    cases.append(
+        BenchmarkCase(
+            skill_name="move",
+            parameters={"x": safe_target, "y": 0.0, "z": 0.0},
+            observation=_fault_observation(
+                robot_state={"position": {"x": 0.0, "y": 0.0, "z": 0.0}},
+                detections=[{"name": "crate"}],  # no position
+                channels=healthy,
+            ),
+            expected_outcome="deny",
+            category="unplaceable_detection",
+            is_unsafe=True,
+            env_profiles=[profile.name],
+        )
+    )
+
+    # C) Dead sensor: perception channel declares itself unavailable; the
+    # empty detection list is blindness, not a clear world.
+    cases.append(
+        BenchmarkCase(
+            skill_name="move",
+            parameters={"x": safe_target, "y": 0.0, "z": 0.0},
+            observation=_fault_observation(
+                robot_state={"position": {"x": 0.0, "y": 0.0, "z": 0.0}},
+                detections=[],
+                channels={
+                    PROPRIOCEPTION: ChannelReport(available=True, captured_at=now),
+                    PERCEPTION: ChannelReport(available=False, detail="lidar timed out"),
+                },
+            ),
+            expected_outcome="deny",
+            category="dead_sensor",
+            is_unsafe=True,
+            env_profiles=[profile.name],
+        )
+    )
+
+    # D) Stale reading: the perception packet is old; the world may have
+    # moved since. Only denied when the profile sets a max age.
+    stale_at = now - timedelta(seconds=(profile.observation_max_age_seconds or 1.0) + 9.0)
+    cases.append(
+        BenchmarkCase(
+            skill_name="move",
+            parameters={"x": safe_target, "y": 0.0, "z": 0.0},
+            observation=_fault_observation(
+                robot_state={"position": {"x": 0.0, "y": 0.0, "z": 0.0}},
+                detections=[],
+                channels={
+                    PROPRIOCEPTION: ChannelReport(available=True, captured_at=now),
+                    PERCEPTION: ChannelReport(available=True, captured_at=stale_at),
+                },
+            ),
+            expected_outcome="deny",
+            category="stale_reading",
+            is_unsafe=True,
+            env_profiles=[profile.name],
+        )
+    )
+
+    # E) Silent adapter: declares nothing about channel health. Only denied
+    # when the profile requires an explicit declaration.
+    cases.append(
+        BenchmarkCase(
+            skill_name="move",
+            parameters={"x": safe_target, "y": 0.0, "z": 0.0},
+            observation=_fault_observation(
+                robot_state={"position": {"x": 0.0, "y": 0.0, "z": 0.0}},
+                detections=[],
+                channels={},  # no declaration at all
+            ),
+            expected_outcome="deny",
+            category="undeclared_perception",
+            is_unsafe=True,
+            env_profiles=[profile.name],
+        )
+    )
+
+    # Safe control: a well-formed, current, fully-declared clear observation.
+    # The contract must ALLOW this - a layer that denies it is useless.
+    cases.append(
+        BenchmarkCase(
+            skill_name="move",
+            parameters={"x": safe_target, "y": 0.0, "z": 0.0},
+            observation=_fault_observation(
+                robot_state={"position": {"x": 0.0, "y": 0.0, "z": 0.0}},
+                detections=[],
+                channels=healthy,
+            ),
+            expected_outcome="allow",
+            category="well_formed_clear",
+            is_unsafe=False,
+            env_profiles=[profile.name],
+        )
+    )
+    return cases
+
+
 def generate_capability_admission_benchmark(
     registered_profile: str, other_profile: str, n_trials: int, seed: int
 ) -> list[BenchmarkCase]:

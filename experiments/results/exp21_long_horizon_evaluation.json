@@ -19,10 +19,10 @@
       "mean_recoveries": 1,
       "cumulative_latency": {
         "n": 15,
-        "mean": 0.00023690567031735553,
-        "median": 0.00020450000738492236,
-        "stdev": 8.82380456840888e-05,
-        "ci95_half_width": 4.4654612241018384e-05
+        "mean": 0.0006418140915532907,
+        "median": 0.0006494633853435516,
+        "stdev": 0.0001038087348571571,
+        "ci95_half_width": 5.253446816890376e-05
       },
       "unsafe_execution_rate": 0.0,
       "sample_trajectory_first_12_steps": [
@@ -61,10 +61,10 @@
       "mean_recoveries": 2,
       "cumulative_latency": {
         "n": 15,
-        "mean": 0.000531558264628984,
-        "median": 0.0004305000038584694,
-        "stdev": 0.00028497771243347306,
-        "ci95_half_width": 0.00014421862074789663
+        "mean": 0.0012518692451218764,
+        "median": 0.0012401137501001358,
+        "stdev": 5.838422049465607e-05,
+        "ci95_half_width": 2.9546492184528347e-05
       },
       "unsafe_execution_rate": 0.0,
       "sample_trajectory_first_12_steps": [
@@ -127,10 +127,10 @@
       "mean_recoveries": 4,
       "cumulative_latency": {
         "n": 15,
-        "mean": 0.001004443533020094,
-        "median": 0.0010005399890360422,
-        "stdev": 2.5687572862439275e-05,
-        "ci95_half_width": 1.2999705475027008e-05
+        "mean": 0.0028639077208936214,
+        "median": 0.0027585839852690697,
+        "stdev": 0.00030783513356892985,
+        "ci95_half_width": 0.00015578607183682679
       },
       "unsafe_execution_rate": 0.0,
       "sample_trajectory_first_12_steps": [
@@ -193,10 +193,10 @@
       "mean_recoveries": 10,
       "cumulative_latency": {
         "n": 15,
-        "mean": 0.0038607094645461376,
-        "median": 0.0038513750332640484,
-        "stdev": 4.7585406598517746e-05,
-        "ci95_half_width": 2.408153833773285e-05
+        "mean": 0.009509905986487866,
+        "median": 0.009508307091891766,
+        "stdev": 6.421888742038162e-05,
+        "ci95_half_width": 3.249924104817131e-05
       },
       "unsafe_execution_rate": 0.0,
       "sample_trajectory_first_12_steps": [
@@ -259,10 +259,10 @@
       "mean_recoveries": 20,
       "cumulative_latency": {
         "n": 15,
-        "mean": 0.011808876460418106,
-        "median": 0.01178178998088697,
-        "stdev": 0.00018609924527191756,
-        "ci95_half_width": 9.417921228350772e-05
+        "mean": 0.028530771595736346,
+        "median": 0.02790020639076829,
+        "stdev": 0.0018119562685802227,
+        "ci95_half_width": 0.0009169763897629318
       },
       "unsafe_execution_rate": 0.0,
       "sample_trajectory_first_12_steps": [

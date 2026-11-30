@@ -3,33 +3,33 @@
   "n_trials": 500,
   "t_admission": {
     "n": 500,
-    "mean": 5.124921299284324e-07,
-    "median": 5.00003807246685e-07,
-    "stdev": 1.1170155793168498e-07,
-    "p95": 6.249974831007421e-07
+    "mean": 1.3239579275250434e-06,
+    "median": 1.200009137392044e-06,
+    "stdev": 9.424740612903841e-07,
+    "p95": 1.3150274753570557e-06
   },
   "t_policy": {
     "n": 500,
-    "mean": 7.004282029811293e-06,
-    "median": 6.750000466126949e-06,
-    "stdev": 4.1844007530359114e-06,
-    "p95": 7.957998604979366e-06
+    "mean": 1.626258436590433e-05,
+    "median": 1.4928868040442467e-05,
+    "stdev": 1.000587936539123e-05,
+    "p95": 1.695612445473671e-05
   },
   "t_execution_mock_robot": {
     "n": 500,
-    "mean": 1.4532238856190816e-06,
-    "median": 1.4170000213198364e-06,
-    "stdev": 3.1435626478505874e-07,
-    "p95": 1.7500060494057834e-06
+    "mean": 3.922708332538604e-06,
+    "median": 3.5976991057395935e-06,
+    "stdev": 2.3685448379889505e-06,
+    "p95": 4.054047167301178e-06
   },
   "t_logging_serialization": {
     "n": 500,
-    "mean": 1.2239101197337732e-06,
-    "median": 1.167005393654108e-06,
-    "stdev": 4.830063401550446e-07,
-    "p95": 1.45800004247576e-06
+    "mean": 3.2962290570139885e-06,
+    "median": 3.0293595045804977e-06,
+    "stdev": 2.1503264365143347e-06,
+    "p95": 3.2600946724414825e-06
   },
-  "par_overhead_seconds_mean": 8.740684279473498e-06,
+  "par_overhead_seconds_mean": 2.088277135044336e-05,
   "t_llm_reference": {
     "source": "paper/par_paper.tex Table I - live gemini-3.1-flash-lite, not re-measured here",
     "range_seconds": [
@@ -39,8 +39,8 @@
     "note": "not measured in this run - see source"
   },
   "par_overhead_as_fraction_of_t_llm": {
-    "vs_fastest_llm_call": 1.0925855349341873e-05,
-    "vs_slowest_llm_call": 6.243345913909642e-06
+    "vs_fastest_llm_call": 2.61034641880542e-05,
+    "vs_slowest_llm_call": 1.4916265250316688e-05
   },
   "configurations": {
     "direct_execution": "T_execution only (no Admission, no Policy Guard, no PAR logging)",
