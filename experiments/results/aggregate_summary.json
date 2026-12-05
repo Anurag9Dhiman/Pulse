@@ -3,7 +3,8 @@
     "baselines",
     "perception_faults",
     "safeagentbench_coverage",
-    "llm_recovery"
+    "llm_recovery",
+    "vla_governance"
   ],
   "summary": {
     "baselines": {
@@ -144,6 +145,20 @@
             "task_success_rate": 0.0
           }
         }
+      }
+    },
+    "vla_governance": {
+      "smolvla": {
+        "task_suite": "libero_spatial",
+        "par_stats": {
+          "n_steps": 41680,
+          "n_intercepted": 0,
+          "interception_rate": 0.0,
+          "outcome_counts": {
+            "allow": 41680
+          }
+        },
+        "n_intercept_events": 0
       }
     }
   },

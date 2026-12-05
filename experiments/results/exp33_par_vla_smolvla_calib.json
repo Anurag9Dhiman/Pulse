@@ -1,0 +1,31 @@
+{
+  "experiment": "exp33_par_vla_smolvla_calib",
+  "policy": "lerobot/smolvla_libero",
+  "task_suite": "libero_spatial",
+  "served_by": "lerobot lerobot_eval (PAR-governed vec envs)",
+  "pc_success": 84.5,
+  "par_stats": {
+    "n_steps": 36200,
+    "n_intercepted": 949,
+    "interception_rate": 0.026215469613259667,
+    "outcome_counts": {
+      "allow": 35251,
+      "deny": 949
+    }
+  },
+  "n_intercept_events": 949,
+  "observed_eef_range": {
+    "min": [
+      -0.2935,
+      -0.252,
+      0.9097
+    ],
+    "max": [
+      0.1685,
+      0.3776,
+      1.2555
+    ]
+  },
+  "observed_max_cartesian_speed": 1.3186,
+  "note": "Generous bounds this run: PAR transparent to the policy (task success preserved), envelope recorded to calibrate tight enforcement. interception>0 means gross spikes were held."
+}
