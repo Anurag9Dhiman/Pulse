@@ -12,6 +12,7 @@ from par.core.perception import (
     PerceptionContractError,
     Point,
     require_channel,
+    require_confidence,
     require_obstacles,
     require_position,
     to_float,
@@ -54,9 +55,27 @@ class SafetyKernel:
     path through a world it never saw.
     """
 
-    def __init__(self, profile: EnvironmentProfile) -> None:
+    def __init__(self, profile: EnvironmentProfile, verifier=None, continuity=None) -> None:
         self.profile = profile
         self._emergency_stopped = False
+        # A `WorldContinuityMonitor`, or None to check each observation in
+        # isolation. Like the verifier it is supplied, not built: it
+        # remembers the last accepted world, and a monitor rebuilt per
+        # check has no previous world to compare against and silently
+        # degrades to no check at all.
+        self._continuity = continuity
+        # An `ObservationVerifier`, or None to reason about unsigned
+        # observations. Supplied rather than built here because it holds
+        # the deployment key and the per-source replay counters, which
+        # outlive any one kernel and must not be reconstructed per check -
+        # a fresh replay guard accepts every replay exactly once.
+        self._verifier = verifier
+        if profile.require_signed_observations and verifier is None:
+            raise ValueError(
+                f"profile '{profile.name}' requires signed observations but no "
+                "ObservationVerifier was supplied; the kernel would deny every "
+                "action instead of failing loudly here"
+            )
 
     def emergency_stop(self) -> None:
         self._emergency_stopped = True
@@ -101,6 +120,11 @@ class SafetyKernel:
         A caller that cannot establish these two facts cannot bound a
         motion, and must deny rather than proceed on an assumption.
         """
+        # Authenticity first: every check below reasons about fields the
+        # signature covers, so verifying afterwards would mean deciding
+        # from attacker-controlled data and only then asking who wrote it.
+        if self._verifier is not None:
+            self._verifier.require_authentic(observation)
         for channel in (PROPRIOCEPTION, PERCEPTION):
             require_channel(
                 observation,
@@ -108,7 +132,18 @@ class SafetyKernel:
                 require_declaration=self.profile.require_declared_perception,
                 max_age_seconds=self.profile.observation_max_age_seconds,
             )
-        return require_position(observation.robot_state), require_obstacles(observation.detections)
+        if self.profile.min_detection_confidence is not None:
+            require_confidence(
+                observation.detections, self.profile.min_detection_confidence
+            )
+        position = require_position(observation.robot_state)
+        obstacles = require_obstacles(observation.detections)
+        # Continuity last: it compares the parsed world against the previous
+        # one, so everything it is handed has already been shown well-formed,
+        # and the baseline it stores is a world that passed every other check.
+        if self._continuity is not None:
+            self._continuity.require_continuous(observation, position, obstacles)
+        return position, obstacles
 
     # ---------------------------------------------------------------- move
 
