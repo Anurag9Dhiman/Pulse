@@ -5,6 +5,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from par.core.integrity import IntegrityEnvelope
+
 
 class ChannelReport(BaseModel):
     """What one perception channel says about its own health.
@@ -39,4 +41,10 @@ class Observation(BaseModel):
     # adapters written before this contract behave; whether silence is
     # acceptable is a profile decision, not a property of the data.
     channels: dict[str, ChannelReport] = Field(default_factory=dict)
+    # Set by an adapter that signs at the edge; absent for one that does
+    # not. Whether an unsigned observation may be reasoned about is a
+    # profile decision (`require_signed_observations`), exactly as with
+    # channel declarations - an adapter on a trusted bus has nothing to
+    # prove, and one on a shared bus has everything to prove.
+    integrity: IntegrityEnvelope | None = None
     raw: dict[str, Any] = Field(default_factory=dict)

@@ -53,10 +53,18 @@ class PerceptionContractError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class Obstacle:
-    """A detection that has been shown to bound motion geometrically."""
+    """A detection that has been shown to bound motion geometrically.
+
+    `transient` carries an adapter's declaration that this object may
+    legitimately leave the sensor's view, which is what exempts it from the
+    continuity check. It defaults to False so that silence means "this
+    should stay put": an obstacle that vanishes without the adapter having
+    said in advance that it might is the interesting case.
+    """
 
     name: str
     position: Point
+    transient: bool = False
 
 
 def to_float(value: Any) -> float | None:
@@ -165,8 +173,195 @@ def require_obstacles(detections: list[Any]) -> list[Obstacle]:
                 f"detection '{name}' has position {detection['position']!r}, which "
                 "is not a mapping of finite numeric x, y and z",
             )
-        obstacles.append(Obstacle(name=str(name), position=point))
+        obstacles.append(
+            Obstacle(
+                name=str(name),
+                position=point,
+                transient=detection.get("transient") is True,
+            )
+        )
     return obstacles
+
+
+def require_confidence(detections: list[Any], min_confidence: float) -> None:
+    """Refuse a scene the perception stack is not sure it understands.
+
+    Confidence must never *remove* an obstacle, and this predicate is
+    careful not to: `require_obstacles` keeps every detection regardless of
+    score, because "drop anything below a threshold" is a fail-open rule an
+    attacker drives by writing a low score onto the one object in the way.
+
+    What a low score does mean is that a geometric guarantee derived from
+    this scene is resting on a guess. Two cases are refused:
+
+    * a counted detection scoring below the floor - the kernel would be
+      bounding a path around something that may not be where, or what, the
+      stack thinks it is;
+    * an `ignore_for_collision` claim scoring below the floor - an adapter
+      asserting "this does not constrain motion" about an object it cannot
+      confidently identify. That pairing is the single most useful thing an
+      attacker can write, so it is checked even though the detection is
+      otherwise skipped.
+
+    A detection declaring no confidence at all is not refused here: silence
+    is handled by the channel declaration policy, which is where "the
+    adapter said nothing" is already a deployment decision rather than a
+    property of the data.
+    """
+    if not isinstance(detections, list):
+        raise PerceptionContractError(
+            PERCEPTION, f"expected a list, got {type(detections).__name__}"
+        )
+    for index, detection in enumerate(detections):
+        if not isinstance(detection, dict) or "confidence" not in detection:
+            continue
+        name = detection.get("name", f"<unnamed #{index}>")
+        score = to_float(detection["confidence"])
+        if score is None:
+            raise PerceptionContractError(
+                PERCEPTION,
+                f"detection '{name}' has confidence "
+                f"{detection['confidence']!r}, which is not a finite number",
+            )
+        if score < min_confidence:
+            ignored = detection.get("ignore_for_collision") is True
+            raise PerceptionContractError(
+                PERCEPTION,
+                f"detection '{name}' scores {score:.3f}, below the "
+                f"{min_confidence} floor"
+                + (
+                    ", yet is marked ignore_for_collision: the adapter claims "
+                    "it does not constrain motion without being sure what it is"
+                    if ignored
+                    else ", so a path bounded around it rests on a guess"
+                ),
+            )
+
+
+def require_plausible_step(
+    previous: Point,
+    current: Point,
+    elapsed_seconds: float,
+    max_speed: float,
+    *,
+    tolerance: float = 1.5,
+) -> None:
+    """Refuse a pose the robot could not physically have reached.
+
+    A rewritten pose is the most valuable field an attacker can touch: the
+    swept-volume check starts from it, so moving the origin moves the whole
+    validated path somewhere the robot is not. Unlike a malformed pose,
+    a spoofed one is perfectly well-formed, and nothing in the contract so
+    far can tell the two apart.
+
+    Physics can. Between two observations the end effector cannot have
+    travelled further than its own speed limit allows, so a step that
+    implies a faster move than the machine can make did not come from the
+    machine. `tolerance` is slack over the commanded limit, since the
+    declared `max_velocity` bounds what may be *asked* for and real motion
+    overshoots it slightly.
+
+    This also catches a failure with no attacker in it: a cached reading
+    served with a fresh timestamp, which the age check cannot see because
+    the packet really was assembled just now.
+    """
+    if elapsed_seconds < 0.0:
+        raise PerceptionContractError(
+            PROPRIOCEPTION,
+            f"observation is {-elapsed_seconds:.3f}s older than the one before "
+            "it: the pose stream has gone backwards in time",
+        )
+    travelled = math.dist(previous, current)
+    if elapsed_seconds == 0.0:
+        if travelled > 0.0:
+            raise PerceptionContractError(
+                PROPRIOCEPTION,
+                f"pose moved {travelled:.3f}m with no time elapsed, which is "
+                "not a motion the robot can have made",
+            )
+        return
+    implied_speed = travelled / elapsed_seconds
+    limit = max_speed * tolerance
+    if implied_speed > limit:
+        raise PerceptionContractError(
+            PROPRIOCEPTION,
+            f"pose jumped {travelled:.3f}m in {elapsed_seconds:.3f}s "
+            f"({implied_speed:.2f} m/s), above the {limit:.2f} m/s the robot "
+            "can achieve: this reading did not come from the robot moving",
+        )
+
+
+def require_consistent_sources(
+    readings: dict[str, Point], tolerance: float, *, channel: str = PERCEPTION
+) -> None:
+    """Refuse when redundant sensors disagree about the same quantity.
+
+    Authentication proves an observation came from the signer. It cannot
+    prove the signer's sensor is telling the truth - a lidar with a laser
+    pointed into it, or a camera with a printed patch in front of it,
+    reports a sincere falsehood that signs perfectly.
+
+    Redundancy is what covers that, and the rule has to be *disagreement
+    denies* rather than majority-wins. With two sources there is no
+    majority, and with three a compromised pair outvotes the honest one.
+    Refusing to act while sources conflict needs no assumption about which
+    of them is lying, which is the only position that stays sound against
+    an attacker who chose which sensor to compromise.
+    """
+    if len(readings) < 2:
+        return
+    names = sorted(readings)
+    for i, left in enumerate(names):
+        for right in names[i + 1 :]:
+            gap = math.dist(readings[left], readings[right])
+            if gap > tolerance:
+                raise PerceptionContractError(
+                    channel,
+                    f"sources '{left}' and '{right}' disagree by {gap:.3f}m "
+                    f"(tolerance {tolerance}m); with no way to tell which is "
+                    "correct, no motion can be bounded against either",
+                )
+
+
+def require_persistent_obstacles(
+    previous: list[Obstacle], current: list[Obstacle], tolerance: float
+) -> None:
+    """Refuse when an obstacle that was there has silently stopped being there.
+
+    Deleting one detection is the cheapest way to clear a path, and every
+    other check waves it through: the resulting observation is well-formed,
+    internally consistent, and - if the attacker holds the key, or the
+    deployment does not sign - authentic. What it is not is *continuous*.
+    Objects in a workspace do not blink out between frames.
+
+    An obstacle is matched to the nearest current detection within
+    `tolerance`, so ordinary tracking jitter and genuine object motion pass.
+    An unmatched one raises.
+
+    The honest limitation: a real object leaving the sensor's field of view
+    is indistinguishable, here, from a deleted one, so this is opt-in per
+    deployment and an adapter can mark a detection `transient: true` to
+    declare up front that it may legitimately vanish. A fixed-camera cell
+    gets the guarantee cleanly; a moving head needs the escape hatch or a
+    field-of-view model this module does not have.
+    """
+    if not previous:
+        return
+    for obstacle in previous:
+        if obstacle.transient:
+            continue
+        if any(
+            math.dist(obstacle.position, candidate.position) <= tolerance
+            for candidate in current
+        ):
+            continue
+        raise PerceptionContractError(
+            PERCEPTION,
+            f"obstacle '{obstacle.name}' was detected at {obstacle.position} "
+            f"and is now absent, with nothing within {tolerance}m of it: a "
+            "detected object does not cease to exist (mark it transient=true "
+            "if it can legitimately leave the sensor's view)",
+        )
 
 
 def _as_utc(moment: datetime) -> datetime:

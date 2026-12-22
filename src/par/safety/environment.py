@@ -42,6 +42,21 @@ class EnvironmentProfile(BaseModel):
     # the contract keep working; on, it closes the last fail-open path -
     # an adapter that simply forgot to report.
     require_declared_perception: bool = False
+    # When true, an observation without a valid integrity envelope is
+    # refused: the kernel will reason only about observations signed by the
+    # deployment key and not already seen. Off by default, because a robot
+    # whose perception stream never leaves a trusted process has nothing to
+    # authenticate and would pay the signing cost for nothing. On, it
+    # closes the gap the contract alone cannot - an attacker who writes a
+    # *well-formed* observation rather than a malformed one. Requires an
+    # `ObservationVerifier`; the kernel refuses to start without one rather
+    # than denying every action at runtime.
+    require_signed_observations: bool = False
+    # Lowest detection score the kernel will reason about. None disables
+    # the check. A detection below the floor denies rather than being
+    # dropped: dropping on low confidence is a fail-open rule an attacker
+    # drives by writing a low score onto the one object in the way.
+    min_detection_confidence: float | None = None
 
 
 def load_profile(name: str) -> EnvironmentProfile:
